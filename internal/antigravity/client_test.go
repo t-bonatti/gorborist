@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	_ "modernc.org/sqlite"
@@ -31,11 +32,19 @@ func TestCleanFileURI(t *testing.T) {
 	}
 }
 
+func sqliteTestDSN(dbPath string) string {
+	uriPath := filepath.ToSlash(dbPath)
+	if !strings.HasPrefix(uriPath, "/") {
+		uriPath = "/" + uriPath
+	}
+	return (&url.URL{Scheme: "file", Path: uriPath}).String()
+}
+
 func TestLoadConversationsMock(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := filepath.Join(tmpDir, "conversation_summaries.db")
 
-	db, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Path: dbPath}).String())
+	db, err := sql.Open("sqlite", sqliteTestDSN(dbPath))
 	if err != nil {
 		t.Fatalf("failed to open sqlite: %v", err)
 	}
@@ -135,11 +144,7 @@ func TestLoadConversationsPathWithSpecialChars(t *testing.T) {
 	}
 	dbPath := filepath.Join(dir, "conversation_summaries.db")
 
-	uriPath := filepath.ToSlash(dbPath)
-	if uriPath[0] != '/' {
-		uriPath = "/" + uriPath
-	}
-	db, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Path: uriPath}).String())
+	db, err := sql.Open("sqlite", sqliteTestDSN(dbPath))
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
